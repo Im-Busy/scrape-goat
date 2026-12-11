@@ -1,0 +1,28 @@
+# Public projection allowlist; exclude ignored files and generated artifacts.
+# Never merge private development history into a public mirror.
+src/
+tests/
+quality-gate/
+scripts/scrape-goat.bat
+scripts/scrape-goat.ps1
+agents/skills/scrape-goat/SKILL.md
+.github/
+.gitignore
+.dockerignore
+README.md
+CHANGELOG.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+SECURITY.md
+SUPPORT.md
+FUNDING.md
+LICENSE
+Dockerfile
+docs/FETCH-WORKFLOW.md
+docs/INSTALL.md
+docs/SESSION-PROFILES.md
+docker-compose.yml
+server.json
+pyproject.toml
+uv.lock
+whitelist.txt

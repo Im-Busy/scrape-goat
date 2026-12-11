@@ -1,0 +1,184 @@
+[project]
+name = "scrape-goat"
+version = "0.1.0"
+description = "Multi-engine web scraping orchestrator with 6-tier progressive escalation — fastest-first routing from curl_cffi through Scrapling to browser-based Cloudflare bypass"
+readme = "README.md"
+authors = [
+    { name = "Im-Busy", email = "joeycychiu@gmail.com" }
+]
+maintainers = [
+    { name = "Im-Busy", email = "joeycychiu@gmail.com" }
+]
+requires-python = ">=3.13"
+license = { text = "MIT" }
+keywords = [
+    "scraping",
+    "cloudflare",
+    "anti-bot",
+    "tls-impersonation",
+    "curl-cffi",
+    "scrapling",
+    "browser",
+    "headless",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Operating System :: OS Independent",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+]
+
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "curl-cffi>=0.15.0",
+    "mcp>=1.0",
+    "requests>=2.34.2",
+    "protego>=0.4.0",
+    "scrapling[all]>=0.4.8",
+]
+
+[project.optional-dependencies]
+# `browser` includes the dependencies that the headless tier stack needs
+# and that we don't want to force on every user (SeleniumBase UC,
+# CloakBrowser). Byparr is deployed separately; see docs/INSTALL.md.
+browser = [
+    "seleniumbase>=4.49.2",
+    "cloakbrowser>=0.5.10",
+]
+
+# `all` is a convenience alias: everything in `browser` plus the
+# default dependencies.
+all = [
+    "scrape-goat[browser]",
+]
+
+# Console-script entry point — makes `scrape-goat` available on PATH after
+# `pip install scrape-goat` (or `uv tool install scrape-goat`).
+[project.scripts]
+scrape-goat = "scrape_goat.cli:cli_main"
+scrape-goat-mcp = "scrape_goat.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/Im-Busy/scrape-goat"
+Repository = "https://github.com/Im-Busy/scrape-goat"
+Issues = "https://github.com/Im-Busy/scrape-goat/issues"
+Changelog = "https://github.com/Im-Busy/scrape-goat/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["uv_build>=0.5.0,<1.0.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+# Dev tools are isolated from runtime deps so production installs stay slim.
+dev = [
+    "bandit>=1.8",
+    "mypy>=1.13",
+    "pytest>=9.0",
+    "pytest-cov>=6.0",
+    "pytest-html>=4.0",
+    "pytest-metadata>=3.1",
+    "pytest-ordering>=0.6",
+    "pytest-rerunfailures>=16.0",
+    "pytest-xdist>=3.8",
+    "ruff>=0.16",
+]
+
+[tool.ruff]
+# Match the line length that `ruff format` already produces for this codebase.
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# Style + correctness rules. We deliberately do NOT enable the full default
+# rule set — many flags (`D`, `ANN`, `COM`, `S`, full `PL`) reflect pressure
+# the project does not want. The list below is the curated subset.
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes (undefined names, unused imports, ...)
+    "I",     # isort (import sorting)
+    "UP",    # pyupgrade (modern syntax)
+    "FURB",  # refurb (preferred APIs)
+    "BLE",   # blind-except
+    "PL",    # pylint subset (see per-rule ignores below)
+    "RUF",   # ruff-specific lints
+]
+ignore = [
+    # BLE001: many of our network fallback paths intentionally catch
+    # Exception to re-raise as typed errors. Suppress at file level; review
+    # per occurrence when touched.
+    "BLE001",
+    # PLR0402: manual-from-import is a style preference, not correctness.
+    "PLR0402",
+    # PLW0406: import-self is permitted in the test_parsers self-import
+    # pattern used by errors.py smoke tests.
+    "PLW0406",
+    # S110: try-except-pass is used in robots.txt / cache fallback paths
+    # where a missing file is a normal case, not an error.
+    "S110",
+    # FURB167: regex-flag-alias churn (re.A vs re.ASCII). Low value.
+    "FURB167",
+    # PLR0913 / PLR0915 / PLR0912 / PLR0917 / PLR0911: too-many-* are
+    # aesthetic; many of our engines legitimately take many config kwargs.
+    "PLR0913",
+    "PLR0912",
+    "PLR0915",
+    "PLR0917",
+    "PLR0911",
+    # PLR2004: magic-value-comparison is fine for HTTP status codes and
+    # tier thresholds which are inherently numeric literals.
+    "PLR2004",
+    # PLC0415: import-outside-top-level is required for the test_parsers
+    # in-function `import scrape_goat` pattern that avoids circulars.
+    "PLC0415",
+    # PLR5501 / PLC0207: collapsible-else-if and missing-maxsplit churn.
+    "PLR5501",
+    "PLC0207",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# tests/ legitimately use assert and unused fixture imports.
+"tests/**" = [
+    "F401",  # unused-import (test markers / fixture imports)
+    "F841",  # unused-variable (assertions set up but not asserted on)
+    "S101",  # assert (pytest convention)
+    "BLE001",
+    "E721",  # type-comparison in test isinstance checks
+]
+# session.py uses in-function local imports (protego) that ruff's static
+# analysis flags as unused because usage lives in a sibling try/except.
+"src/scrape_goat/session.py" = ["F401"]
+# router.py contains embedded smoke tests under `if __name__ == "__main__":`
+# that use bare asserts and type comparisons; the real test suite lives in
+# tests/. Per-file ignores below keep the src/ lint clean while preserving
+# the runnable smoke section.
+"src/scrape_goat/router.py" = ["F841", "E721"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+# Check every source module, including bodies of legacy unannotated functions.
+# Untyped third-party SDKs remain external boundaries, not suppressed source errors.
+python_version = "3.13"
+mypy_path = "src"
+files = ["src"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --tb=short"

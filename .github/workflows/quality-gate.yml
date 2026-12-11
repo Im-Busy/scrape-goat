@@ -1,0 +1,59 @@
+name: quality-gate
+
+on:
+  push:
+  pull_request:
+
+# Cancel superseded runs on the same PR; queue pushes so quick fixes don't
+# flood the runner.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: 5-Gate Quality Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python
+        run: uv python install 3.13
+
+      - name: Sync dependencies (with dev group)
+        run: uv sync --group dev
+
+      - name: Verify core dependencies
+        # Browser adapters use deterministic SDK doubles in the default suite.
+        # Live browser binaries and the Byparr sidecar are provisioned separately.
+        run: |
+          uv run python -c "import sys; print(sys.version)"
+          uv run python -c "import curl_cffi, scrapling, requests, protego, bandit; print('core deps OK')"
+
+      - name: Run quality gate (all 5 gates)
+        # The gate harness lives at quality-gate/scripts/run-eval.py and
+        # exits non-zero on any gate failure.
+        run: uv run quality-gate/scripts/run-eval.py --json reports/eval.json
+
+      - name: Run pytest (verbose)
+        run: uv run pytest -v --tb=short
+
+      - name: Upload gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-report
+          path: reports/eval.json
+          if-no-files-found: ignore

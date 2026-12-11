@@ -4,11 +4,9 @@ Start with the [README](README.md) and [installation guide](docs/INSTALL.md).
 Use a source checkout; a package version in metadata does not establish that a
 release is available from PyPI.
 
-The intended public repository is `Im-Busy/scrape-goat`. It has not been created
-yet. Repository creation and publication await owner approval. There is no
-confirmed public issue tracker, discussion forum, or sponsorship page to link
-to. The [MCP registry metadata](server.json) is a draft, not a published listing
-or an installable package descriptor.
+The source repository is [Im-Busy/scrape-goat](https://github.com/Im-Busy/scrape-goat).
+PyPI package publication remains separate. The [MCP registry metadata](server.json)
+is not a published listing or an installable package descriptor.
 
 ## Prepare a report
 
